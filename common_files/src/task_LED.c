@@ -41,33 +41,27 @@ extern stm_state VescToSTM_mode;
 
 void prv_LED_blink(uint32_t speed){
 	static uint16_t cnt=0;
-	static uint8_t brake_cnt=0;
 	if(cnt>speed){
 		cnt=0;
 		HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
 	}else{
 		cnt++;
 	}
+}
 
+static void prv_LED_update_brake_pwm(void){
+	static uint8_t pwm_cnt = 0;
+	pwm_cnt = (pwm_cnt + 1) % 5; // 5 * 2ms = 10ms (100Hz PWM)
 
-	if(VescToSTM_mode == STM_STATE_BRAKE && (FW_M1.AvAmpere_qd.q < (-1*CURRENT_FACTOR_A) || FW_M1.AvAmpere_qd.q > (1*CURRENT_FACTOR_A))){
-		if(brake_cnt>10){
-			brake_cnt=0;
-			HAL_GPIO_TogglePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin);
-		}else{
-			brake_cnt++;
-		}
+	if(VescToSTM_mode == STM_STATE_BRAKE){
+		// Full 100% brightness whenever brake lever is pulled (even at 0 km/h)
+		HAL_GPIO_WritePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin, GPIO_PIN_RESET);
+	}else if(brake_mode == BRAKE_LIGHT_ON){
+		// Dim 20% taillight mode when headlight is ON
+		HAL_GPIO_WritePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin, (pwm_cnt == 0) ? GPIO_PIN_RESET : GPIO_PIN_SET);
 	}else{
-		if(brake_mode == BRAKE_LIGHT_ON){
-			HAL_GPIO_WritePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin, GPIO_PIN_RESET);
-			brake_cnt=10;
-		}else{
-			HAL_GPIO_WritePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin, GPIO_PIN_SET);
-			brake_cnt=0;
-		}
+		HAL_GPIO_WritePin(BRAKE_LIGHT_GPIO_Port, BRAKE_LIGHT_Pin, GPIO_PIN_SET);
 	}
-
-
 }
 
 
@@ -93,35 +87,40 @@ void task_LED(void * argument)
 {
 	uint32_t last_fault_time=0;
 	uint16_t last_fault = 0;
+	uint8_t sub_tick = 0;
 	/* Infinite loop */
 	for(;;)
 	{
-		if(pMCI[M1]->pSTM->hFaultOccurred){
-			if(last_fault != pMCI[M1]->pSTM->hFaultOccurred){
-				last_fault_time = (xTaskGetTickCount() / 2) + mc_conf.m_fault_stop_time_ms;
-			}
-			last_fault = pMCI[M1]->pSTM->hFaultOccurred;
-			if((xTaskGetTickCount() / 2) > last_fault_time){
+		prv_LED_update_brake_pwm();
+		sub_tick++;
+		if(sub_tick >= 5){
+			sub_tick = 0;
+			if(pMCI[M1]->pSTM->hFaultOccurred){
+				if(last_fault != pMCI[M1]->pSTM->hFaultOccurred){
+					last_fault_time = (xTaskGetTickCount() / 2) + mc_conf.m_fault_stop_time_ms;
+				}
+				last_fault = pMCI[M1]->pSTM->hFaultOccurred;
+				if((xTaskGetTickCount() / 2) > last_fault_time){
 #if ERROR_PRINTING && VESC_TOOL_ENABLE
-				commands_printf(((port_str*)argument)->phandle, "FAULTS: %x", last_fault);
+					commands_printf(((port_str*)argument)->phandle, "FAULTS: %x", last_fault);
 #endif
 
 #if AUTO_RESET_FAULT
-				MCI_FaultAcknowledged(pMCI[M1]);
-				VescToSTM_set_current(0, 0);
-				STM[M1].bState = RUN;
-				VescToSTM_pwm_start();
+					MCI_FaultAcknowledged(pMCI[M1]);
+					VescToSTM_set_current(0, 0);
+					STM[M1].bState = RUN;
+					VescToSTM_pwm_start();
 
-				last_fault = 0;
+					last_fault = 0;
 #endif
+				}
+				prv_LED_blink(10);
+			}else{
+				prv_LED_blink(50);
 			}
-			prv_LED_blink(10);
-		}else{
-			prv_LED_blink(50);
 		}
 
-
-		vTaskDelay(MS_TO_TICKS(10));
+		vTaskDelay(MS_TO_TICKS(2));
 	}
 }
 
