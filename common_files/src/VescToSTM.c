@@ -17,6 +17,7 @@
 #include "app.h"
 #include "ninebot.h"
 #include "VescCommand.h"
+#include "winter_tcs.h"
 
 static float tacho_scale;
 stm_state VescToSTM_mode;
@@ -146,6 +147,8 @@ int16_t VescToSTM_Iq_lim_hook(int16_t iq){
 			SpeednTorqCtrlM1.PISpeed->wIntegralTerm = 0;
 		}
 	}
+
+	iq = WinterTCS_limit_iq(iq, VescToSTM_get_erpm_fast(), VescToSTM_mode == STM_STATE_BRAKE);
 
 	return iq;
 }

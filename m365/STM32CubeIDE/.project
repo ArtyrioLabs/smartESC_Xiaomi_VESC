@@ -547,6 +547,16 @@
 			<locationURI>PARENT-2-PROJECT_LOC/common_files/src/VescToSTM.c</locationURI>
 		</link>
 		<link>
+			<name>Application/User/VESC/src/winter_tcs.c</name>
+			<type>1</type>
+			<locationURI>PARENT-2-PROJECT_LOC/common_files/src/winter_tcs.c</locationURI>
+		</link>
+		<link>
+			<name>Application/User/VESC/inc/winter_tcs.h</name>
+			<type>1</type>
+			<locationURI>PARENT-2-PROJECT_LOC/common_files/src/winter_tcs.h</locationURI>
+		</link>
+		<link>
 			<name>Application/User/VESC/src/app.c</name>
 			<type>1</type>
 			<locationURI>PARENT-2-PROJECT_LOC/common_files/src/app.c</locationURI>

@@ -22,6 +22,7 @@
 */
 
 #include "VescCommand.h"
+#include "winter_tcs.h"
 #include "defines.h"
 #include "buffer.h"
 #include "packet.h"
@@ -669,6 +670,7 @@ void commands_process_packet(unsigned char *data, unsigned int len,
 				} break;
 
 				case COMM_CUSTOM_APP_DATA:
+					WinterTCS_handle_packet(data, len);
 					break;
 
 				case COMM_NRF_START_PAIRING: {

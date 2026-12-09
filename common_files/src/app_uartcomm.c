@@ -30,6 +30,7 @@
 #include "product.h"
 #include "ninebot.h"
 #include "VescCommand.h"
+#include "winter_tcs.h"
 #include "task_init.h"
 #include "timers.h"
 #include <math.h>
@@ -176,10 +177,21 @@ void vTimerCallback( TimerHandle_t xTimer ){
 	// Apply throttle curve
 	pwr = utils_throttle_curve(pwr, config.throttle_exp, config.throttle_exp_brake, config.throttle_exp_mode);
 
+	// Apply Winter preset power limit (positive throttle only)
+	if (pwr > 0.0f) {
+		pwr *= WinterTCS_get_throttle_scale();
+	}
+
 	// Apply ramping
 	static uint32_t last_time = 0;
 	static float pwr_ramp = 0.0;
 	float ramp_time = fabsf(pwr) > fabsf(pwr_ramp) ? config.ramp_time_pos : config.ramp_time_neg;
+	if (pwr > pwr_ramp) {
+		float winter_ramp = WinterTCS_get_min_ramp_time();
+		if (winter_ramp > ramp_time) {
+			ramp_time = winter_ramp;
+		}
+	}
 
 	if (ramp_time > 0.01) {
 		const float ramp_step = (float)TimeMsElapsedSinceX(last_time) / (ramp_time * 1000.0);

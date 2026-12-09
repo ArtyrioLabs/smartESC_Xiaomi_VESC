@@ -4,11 +4,10 @@ name: Build on commit
 
 # Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the vesc_comp branch
   push:
-    branches: [ vesc_comp ]
+    branches: [ main, master, vesc_comp ]
   pull_request:
-    branches: [ vesc_comp ]
+    branches: [ main, master, vesc_comp ]
     
 jobs:
   build:
@@ -19,7 +18,7 @@ jobs:
       ACTIONS_ALLOW_UNSECURE_COMMANDS: true
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     
     - name: log untrusted output
       run: |
@@ -37,7 +36,7 @@ jobs:
         args: --launcher.suppressErrors -nosplash -application org.eclipse.cdt.managedbuilder.core.headlessbuild -build m365/Debug -importAll /github/workspace/
     
     - name: 'Upload Artifact M365 - with build number'
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         path: ${{ github.workspace }}/m365/STM32CubeIDE/Debug/m365.bin
         name: ${{ github.run_number }}
