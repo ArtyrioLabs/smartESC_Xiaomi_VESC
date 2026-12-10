@@ -19,5 +19,7 @@ int16_t WinterTCS_limit_iq(int16_t iq, int32_t erpm, bool is_brake);
 float WinterTCS_get_throttle_scale(void);
 float WinterTCS_get_min_ramp_time(void);
 bool WinterTCS_is_active(void);
+void WinterTCS_set_mode(uint8_t mode);
+uint8_t WinterTCS_toggle(void);
 
 #endif /* WINTER_TCS_H_ */

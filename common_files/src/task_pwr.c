@@ -34,6 +34,9 @@
 #include "conf_general.h"
 #include "VescToSTM.h"
 #include "app.h"
+#include "winter_tcs.h"
+
+extern stm_state VescToSTM_mode;
 
 //Not a real Task... it's called from safety task. No delays allowed
 
@@ -148,6 +151,11 @@ void task_PWR(void *argument) {
 
 			  } break ;
 			  case DOUBLE_PRESS : {
+				  if(VescToSTM_mode == STM_STATE_BRAKE){
+					  uint8_t w = WinterTCS_toggle();
+					  m365_to_display.beep = w ? 2 : 1;
+					  break;
+				  }
 				  uint32_t kmh=0;
 				  switch(m365_to_display.mode){
 				  	case M365_MODE_DRIVE:

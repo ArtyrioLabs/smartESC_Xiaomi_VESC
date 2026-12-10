@@ -42,6 +42,18 @@ bool WinterTCS_is_active(void) {
     return g_cfg.mode != 0;
 }
 
+void WinterTCS_set_mode(uint8_t mode) {
+    g_cfg.mode = mode ? 1 : 0;
+    if (!g_cfg.mode || g_cfg.tcs_sensitivity == 0) {
+        tcs_scale_q10 = 1024;
+    }
+}
+
+uint8_t WinterTCS_toggle(void) {
+    WinterTCS_set_mode(g_cfg.mode ? 0 : 1);
+    return g_cfg.mode;
+}
+
 float WinterTCS_get_throttle_scale(void) {
     if (!g_cfg.mode) {
         return 1.0f;

@@ -13,6 +13,7 @@
 #include "ninebot.h"
 #include "conf_general.h"
 #include "utils.h"
+#include "winter_tcs.h"
 
 void terminal_top(PACKET_STATE_t * phandle){
     TaskStatus_t * taskStats;
@@ -135,6 +136,14 @@ void terminal_process_string(char *str, PACKET_STATE_t * phandle) {
 			commands_printf(phandle, "Set mode %d to %d percent", num, percent);
 		}else{
 			commands_printf(phandle, "Usage: mode_scale [1-3] [percent]");
+		}
+	}else if (strcmp(argv[0], "winter") == 0){
+		if (argc == 2){
+			int en = atoi(argv[1]);
+			WinterTCS_set_mode(en ? 1 : 0);
+			commands_printf(phandle, "Winter TCS: %s", WinterTCS_is_active() ? "ON" : "OFF (Normal)");
+		}else{
+			commands_printf(phandle, "Winter TCS: %s (usage: winter 0/1)", WinterTCS_is_active() ? "ON" : "OFF (Normal)");
 		}
 	}
 }
